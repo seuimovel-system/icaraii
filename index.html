@@ -1078,124 +1078,8 @@
         />
       </svg>
     </a>
-    <script>
-      const W = "https://automacao.system.seuimovel.com.br/webhook/lead-site";
-      async function sendToWebhook(p) {
-        const b = new URLSearchParams();
-        b.append("nome", p.nome || "");
-        b.append("email", p.email || "");
-        b.append("telefone", p.telefone || "");
-        b.append("origem", p.origem || "");
-        const r = await fetch(W, {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/x-www-form-urlencoded;charset=UTF-8",
-          },
-          body: b,
-        });
-        if (!r.ok) {
-          const t = await r.text().catch(() => "");
-          throw new Error(`Webhook erro ${r.status}: ${t}`);
-        }
-        return true;
-      }
-      function bindForm(formId, origem) {
-        const form = document.getElementById(formId);
-        if (!form) return;
-        form.addEventListener("submit", async (e) => {
-          e.preventDefault();
-          const btn = form.querySelector('button[type="submit"]');
-          const originalText = btn?.textContent || "Enviar";
-          const nome =
-            form.querySelector('input[name="nome"]')?.value?.trim() || "";
-          const email =
-            form.querySelector('input[name="email"]')?.value?.trim() || "";
-          const telefone =
-            form.querySelector('input[name="telefone"]')?.value?.trim() || "";
-          if (!nome || !email || !telefone) {
-            alert("⚠️ Preencha nome, email e telefone.");
-            return;
-          }
-          try {
-            if (btn) {
-              btn.disabled = true;
-              btn.textContent = "ENVIANDO...";
-            }
-            await sendToWebhook({ nome, email, telefone, origem });
-            alert("✅ Cadastro enviado! Entraremos em contato em breve.");
-            form.reset();
-          } catch (err) {
-            console.error("❌ Erro ao enviar:", err);
-            alert(
-              "❌ Não consegui enviar agora. Abra o Console (F12) e me mande o erro."
-            );
-          } finally {
-            if (btn) {
-              btn.disabled = false;
-              btn.textContent = originalText;
-            }
-          }
-        });
-      }
-      function scrollToSection(sectionId) {
-        const element = document.getElementById(sectionId);
-        if (element) element.scrollIntoView({ behavior: "smooth" });
-      }
-      document.addEventListener("DOMContentLoaded", () => {
-        bindForm("heroForm", "Paradiso - Hero");
-        bindForm("contatoForm", "Paradiso - Contato");
-        const viewport = document.getElementById("galeriaViewport");
-        const prev = document.getElementById("galPrev");
-        const next = document.getElementById("galNext");
-        const dotsWrap = document.getElementById("galDots");
-        if (viewport && prev && next && dotsWrap) {
-          const slides = Array.from(
-            viewport.querySelectorAll(".galeria-slide")
-          );
-          let index = 0;
-          let isAnimating = false;
-          dotsWrap.innerHTML = "";
-          const dots = slides.map((_, i) => {
-            const dot = document.createElement("button");
-            dot.type = "button";
-            dot.className = "galeria-dot" + (i === 0 ? " active" : "");
-            dot.addEventListener("click", () => goTo(i));
-            dotsWrap.appendChild(dot);
-            return dot;
-          });
-          function setActiveDot(i) {
-            dots.forEach((d, idx) => d.classList.toggle("active", idx === i));
-          }
-          function showSlide(newIndex, direction) {
-            if (isAnimating) return;
-            isAnimating = true;
-            const oldIndex = index;
-            index = (newIndex + slides.length) % slides.length;
-            slides.forEach((s) => s.classList.remove("is-active", "is-prev"));
-            if (direction > 0) {
-              slides[oldIndex].classList.add("is-prev");
-              slides[index].classList.add("is-active");
-            } else {
-              slides[oldIndex].classList.add("is-prev");
-              slides[index].classList.add("is-active");
-            }
-            setActiveDot(index);
-            setTimeout(() => {
-              isAnimating = false;
-            }, 400);
-          }
-          function goTo(newIndex) {
-            const direction = newIndex > index ? 1 : -1;
-            showSlide(newIndex, direction);
-          }
-          prev.addEventListener("click", () => goTo(index - 1));
-          next.addEventListener("click", () => goTo(index + 1));
-          slides[0].classList.add("is-active");
-          setActiveDot(0);
-        }
-      });
-    </script>
-  <script>window.__ONIX = {"funil":"negocio","site":"icarai","origem":"Icarai","assunto":"Empreendimento Icarai","forms":["heroForm","contatoForm"]};</script>
+    <!-- envio ao n8n removido em 11/12/2026: o lead vai pelo bridge do OnixCloud abaixo -->
+  <script>window.__ONIX = {"notify":true,"funil":"negocio","site":"icarai","origem":"Icarai","assunto":"Empreendimento Icarai","forms":["heroForm","contatoForm"]};</script>
 <!-- OnixCloud integração: lead->funil (dual-post) + tracking first-party. Config em window.__ONIX. -->
 <script>
 (function(){
@@ -1239,8 +1123,8 @@
         var nome = field(form,'nome'), email = field(form,'email'), telefone = field(form,'telefone');
         if((nome||"").length < 2) return;
         var hp = (form.querySelector('[name=hp]')||{}).value||"";
-        post_lead(nome, email, telefone, hp, form);
-        if(CFG.notify){ try{ alert("✅ Cadastro enviado! Em breve entraremos em contato."); form.reset(); }catch(x){} }
+        var pr = post_lead(nome, email, telefone, hp, form);
+        if(CFG.notify){ pr.then(function(ok){ try{ if(ok){ alert("✅ Cadastro enviado! Em breve entraremos em contato."); form.reset(); } else { alert("Não conseguimos enviar agora. Confira o telefone ou o e-mail e tente de novo."); } }catch(x){} }); }
       }, true); // capture
     }
     function post_lead(nome, email, telefone, hp, form){
@@ -1249,10 +1133,10 @@
         origem:(CFG.origem||CFG.site||"site").slice(0,40),
         assunto:CFG.assunto||"", site:CFG.site||""
       });
-      fetch(BRIDGE+CFG.funil, {method:"POST", headers:{"Content-Type":"application/json"}, body:body, keepalive:true})
-        .then(function(r){ return r.ok ? r.json() : null; })
-        .then(function(j){ if(j && j.id){ post(TRACK+"lead-link", {v:VID, lead_id:j.id, funil:CFG.funil, s:CFG.site||""}); } })
-        .catch(function(){});
+      return fetch(BRIDGE+CFG.funil, {method:"POST", headers:{"Content-Type":"application/json"}, body:body, keepalive:true})
+        .then(function(r){ if(!r.ok) return false; try{ (window.dataLayer=window.dataLayer||[]).push({event:'lead_enviado', lead_site:CFG.site||''}); }catch(x){}
+          return r.json().then(function(j){ if(j && j.id){ post(TRACK+"lead-link", {v:VID, lead_id:j.id, funil:CFG.funil, s:CFG.site||""}); } return true; }, function(){ return true; }); })
+        .catch(function(){ return false; });
     }
     function run(){
       var forms = CFG.forms
